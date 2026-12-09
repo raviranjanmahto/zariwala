@@ -1,0 +1,6 @@
+{
+  "name": "Zariwala Heritage Silk",
+  "description": "White-label Surat textile boutique and wholesale catalog platform with 8 themes, EN/HI/GU localization, WhatsApp ordering, and admin operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
