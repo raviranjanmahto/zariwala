@@ -46,7 +46,7 @@ export function AdminShell({
   }, [mobileOpen]);
 
   const navItems = [
-    { href: '/admin', label: tAdminNav('dashboard'), icon: LayoutDashboard },
+    { href: '/admin/dashboard', label: tAdminNav('dashboard'), icon: LayoutDashboard },
     { href: '/admin/products', label: tAdminNav('products'), icon: Package },
     { href: '/admin/stock', label: tAdminNav('stock'), icon: Boxes },
     { href: '/admin/orders', label: tAdminNav('orders'), icon: ClipboardList },
@@ -66,8 +66,8 @@ export function AdminShell({
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive =
-                item.href === '/admin'
-                  ? pathname === '/admin'
+                item.href === '/admin/dashboard'
+                  ? pathname === '/admin/dashboard' || pathname === '/admin'
                   : pathname.startsWith(item.href);
 
               return (
@@ -127,8 +127,9 @@ export function AdminShell({
           size="sm"
           fullWidth
           onClick={async () => {
+            await fetch('/api/admin-gate', { method: 'DELETE' }).catch(() => {});
             await signOut({ redirect: false });
-            window.location.assign('/admin/login');
+            window.location.assign('/');
           }}
         >
           <LogOut className="h-3.5 w-3.5" aria-hidden="true" />

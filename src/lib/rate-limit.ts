@@ -55,3 +55,19 @@ export function recordFailedLoginAttempt(key: string): void {
 export function clearLoginRateLimit(key: string): void {
   store.delete(key);
 }
+
+const ORDER_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const MAX_ORDERS_PER_WINDOW = 10;
+const orderStore = new Map<string, number[]>();
+
+export function checkOrderRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const recent = (orderStore.get(ip) ?? []).filter((ts) => now - ts < ORDER_WINDOW_MS);
+  if (recent.length >= MAX_ORDERS_PER_WINDOW) {
+    orderStore.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  orderStore.set(ip, recent);
+  return true;
+}

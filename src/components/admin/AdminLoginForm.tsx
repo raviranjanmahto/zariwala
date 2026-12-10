@@ -64,7 +64,15 @@ export function AdminLoginForm({
         return;
       }
 
-      window.location.assign('/admin');
+      const params = new URLSearchParams(window.location.search);
+      const nextParam = params.get('next') || '';
+      const safeTarget =
+        nextParam.startsWith('/admin') &&
+        !nextParam.startsWith('//') &&
+        nextParam !== '/admin/login'
+          ? nextParam
+          : '/admin/dashboard';
+      window.location.assign(safeTarget);
     } catch {
       const msg = t('genericError');
       setError(msg);

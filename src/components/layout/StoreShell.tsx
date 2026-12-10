@@ -65,11 +65,23 @@ export function StoreShell({
     timer: null,
   });
 
+  const openSecretAdmin = async () => {
+    try {
+      await fetch('/api/admin-gate', {
+        method: 'POST',
+        headers: { 'x-zariwala-gate': '1' },
+      });
+    } catch {
+      // Ignore network errors
+    }
+    router.push('/admin/dashboard');
+  };
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'a') {
         event.preventDefault();
-        router.push('/admin');
+        void openSecretAdmin();
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -85,7 +97,7 @@ export function StoreShell({
     if (state.count >= 7) {
       state.count = 0;
       state.timer = null;
-      router.push('/admin');
+      void openSecretAdmin();
       return;
     }
     state.timer = window.setTimeout(() => {

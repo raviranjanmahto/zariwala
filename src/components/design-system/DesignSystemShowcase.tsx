@@ -123,7 +123,7 @@ export function DesignSystemShowcase() {
                   System
                 </button>
               </div>
-              <Link href="/admin">
+              <Link href="/admin/dashboard">
                 <Button variant="outline" size="sm">
                   Admin
                 </Button>

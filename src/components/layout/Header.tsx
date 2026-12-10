@@ -241,7 +241,7 @@ export function Header({
                 {mode !== 'store' ? (
                   <>
                     <Link
-                      href={mode === 'admin' ? '/admin' : '/'}
+                      href={mode === 'admin' ? '/admin/dashboard' : '/'}
                       className="h-9 inline-flex items-center font-heading text-lg md:text-xl font-medium leading-none text-foreground tracking-tight whitespace-nowrap shrink-0"
                     >
                       <span className="sm:hidden">{shortBrandName}</span>

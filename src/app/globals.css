@@ -74,6 +74,20 @@
     overflow-x: hidden;
   }
 
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role="button"],
+  nav a,
+  .select-none {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
   /* Refined Tailored Type Scale (Zero Oversized Bloat) */
   h1, .type-h1 {
     font-family: var(--font-heading);

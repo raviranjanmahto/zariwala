@@ -1,9 +1,10 @@
+import { LoadingShell } from '@/components/layout/LoadingShell';
 import { Container, Section } from '@/components/layout/primitives';
 import { CatalogGridSkeleton, Skeleton } from '@/components/ui/States';
 
 export default function Loading() {
   return (
-    <>
+    <LoadingShell showMobileNav>
       <div className="hero-stage border-b border-border bg-surface-alt animate-pulse" />
       <Section spacing="md" surface="background" borderBottom>
         <Container>
@@ -34,6 +35,6 @@ export default function Loading() {
           </div>
         </Container>
       </Section>
-    </>
+    </LoadingShell>
   );
 }

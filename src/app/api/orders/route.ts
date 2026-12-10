@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { connectDB, isDatabaseConfigured } from '@/lib/db';
+import { checkOrderRateLimit } from '@/lib/rate-limit';
 import { getEffectiveShopSettings } from '@/lib/settings';
 import { orderCreateSchema } from '@/lib/validation';
 import { buildCartOrderWhatsAppMessage, buildWhatsAppUrl } from '@/lib/whatsapp';
@@ -66,6 +67,15 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { error: 'Database is not configured. Set MONGODB_URI to enable order saving.' },
       { status: 503 }
+    );
+  }
+
+  const forwardedFor = request.headers.get('x-forwarded-for') ?? 'local';
+  const clientIp = forwardedFor.split(',')[0]?.trim() || 'local';
+  if (!checkOrderRateLimit(clientIp)) {
+    return NextResponse.json(
+      { error: 'Too many order requests. Please wait a few minutes.' },
+      { status: 429 }
     );
   }
 

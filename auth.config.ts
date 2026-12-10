@@ -52,8 +52,12 @@ export const authConfig: NextAuthConfig = {
       const isAdminRoute = nextUrl.pathname.startsWith('/admin');
       const isLoginRoute = nextUrl.pathname === '/admin/login';
 
-      if (isAdminRoute && !isLoginRoute) {
-        return isLoggedIn;
+      if (isAdminRoute && !isLoginRoute && !isLoggedIn) {
+        const loginUrl = new URL('/admin/login', nextUrl);
+        if (nextUrl.pathname !== '/admin') {
+          loginUrl.searchParams.set('next', `${nextUrl.pathname}${nextUrl.search}`);
+        }
+        return Response.redirect(loginUrl);
       }
 
       if (isLoginRoute && isLoggedIn) {
