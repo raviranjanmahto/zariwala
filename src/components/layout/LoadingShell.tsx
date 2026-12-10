@@ -1,5 +1,5 @@
 import React from 'react';
-import { Grid2x2, Home, Search, ShoppingBag } from 'lucide-react';
+import { Grid2x2, Home, Menu, Search, ShoppingBag } from 'lucide-react';
 import { shopConfig } from '@/config/shop.config';
 import { Container } from '@/components/layout/primitives';
 
@@ -22,9 +22,16 @@ export function LoadingShell({
             <span className="sm:hidden">{shopConfig.shortName}</span>
             <span className="hidden sm:inline">{shopConfig.shopName}</span>
           </span>
-          <div className="flex items-center gap-2">
-            <div className="h-9 w-9 rounded-theme-sm bg-surface-alt animate-pulse" />
-            <div className="h-9 w-9 rounded-theme-sm bg-surface-alt animate-pulse" />
+          <div className="flex items-center gap-1">
+            <span className="h-9 w-9 inline-flex items-center justify-center text-foreground">
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="h-9 w-9 inline-flex items-center justify-center text-foreground">
+              <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <span className="md:hidden h-9 w-9 inline-flex items-center justify-center text-foreground">
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            </span>
           </div>
         </Container>
       </header>

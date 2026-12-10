@@ -149,7 +149,7 @@ export function AdminShell({
 
       <div className="flex-1 flex min-w-0">
         {/* Sticky Desktop Sidebar */}
-        <aside className="hidden lg:block w-60 shrink-0 border-r border-border bg-surface p-4 lg:sticky lg:top-16 lg:self-start lg:h-dvh overflow-y-auto">
+        <aside className="hidden lg:block w-60 shrink-0 border-r border-border bg-surface p-4 admin-sidebar-sticky overflow-y-auto">
           {navContent}
         </aside>
 
