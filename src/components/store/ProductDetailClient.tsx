@@ -209,7 +209,7 @@ export function ProductDetailClient({
             <div
               onTouchStart={handleTouchStart}
               onTouchEnd={handleTouchEnd}
-              className="relative overflow-hidden rounded-theme-md border border-border bg-surface-alt"
+              className="relative -mx-4 sm:mx-0 overflow-hidden sm:rounded-theme-md border-y sm:border border-border bg-surface-alt"
             >
               <button
                 type="button"
