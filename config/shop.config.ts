@@ -70,7 +70,7 @@ export const shopConfig: ShopConfig = {
   logoUrl: '/icon.svg',
   heroImageUrl: '/images/hero-couture-desktop.jpg',
   phone: '+91 261 234 8910',
-  whatsappNumber: '919825048910',
+  whatsappNumber: '918320617146',
   email: 'orders@zariwalaheritage.in',
   address: 'Shop 204–208, Millennium Textile Market, Ring Road, Surat, Gujarat 395002',
   city: 'Surat',

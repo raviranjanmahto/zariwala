@@ -23,7 +23,9 @@ import { Container } from '@/components/layout/primitives';
 import { useCart } from '@/components/providers/CartProvider';
 import { useTheme } from '@/components/providers/ThemeProvider';
 import { PWAInstallButton } from '@/components/pwa/PWAControls';
+import { Button } from '@/components/ui/Button';
 import { DropdownSelect } from '@/components/ui/DropdownSelect';
+import { Modal } from '@/components/ui/Modal';
 import { LOCALE_OPTIONS, switchAppLocale } from '@/i18n/locale-client';
 import type { EffectiveShopSettings } from '@/lib/settings';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
@@ -57,6 +59,7 @@ export function StoreShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
   const [switchingLocale, setSwitchingLocale] = useState(false);
+  const [mapConfirmOpen, setMapConfirmOpen] = useState(false);
   const secretTapRef = useRef<{ count: number; timer: number | null }>({
     count: 0,
     timer: null,
@@ -237,15 +240,14 @@ export function StoreShell({
                   <span>{settings.phone}</span>
                 </a>
 
-                <a
-                  href={settings.googleMapsLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-foreground hover:text-primary underline underline-offset-4 transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setMapConfirmOpen(true)}
+                  className="inline-flex items-center gap-2 text-foreground hover:text-primary underline underline-offset-4 transition-colors cursor-pointer self-start"
                 >
                   <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                   <span>{tFooter('viewMap')}</span>
-                </a>
+                </button>
 
                 <a
                   href={directWhatsAppUrl}
@@ -362,6 +364,36 @@ export function StoreShell({
         </Link>
       </nav>
       ) : null}
+
+      {/* External Google Maps Confirmation Modal (Native Bottom Sheet on Mobile) */}
+      <Modal
+        open={mapConfirmOpen}
+        onClose={() => setMapConfirmOpen(false)}
+        title={tFooter('viewMap')}
+        description="You are leaving this website to open Google Maps directions."
+        size="sm"
+        mobileSheet
+        footer={
+          <>
+            <Button variant="outline" size="sm" onClick={() => setMapConfirmOpen(false)}>
+              {tCommon('dismissNotification')}
+            </Button>
+            <a
+              href={settings.googleMapsLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMapConfirmOpen(false)}
+            >
+              <Button variant="primary" size="sm">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{tFooter('viewMap')}</span>
+              </Button>
+            </a>
+          </>
+        }
+      >
+        <p className="text-sm text-muted">{settings.address}</p>
+      </Modal>
     </div>
   );
 }

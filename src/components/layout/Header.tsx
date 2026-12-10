@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  ArrowRight,
   Check,
   ChevronDown,
   Globe,
@@ -207,9 +208,11 @@ export function Header({
               />
               <button
                 type="submit"
-                className={`${UNIFORM_CONTROL_CLASS} px-3 bg-primary text-primary-foreground text-xs uppercase tracking-wider font-medium hover:opacity-90`}
+                aria-label={tNav('searchSubmit')}
+                className="h-9 px-3.5 rounded-theme-btn bg-primary text-primary-foreground inline-flex items-center justify-center gap-1.5 text-xs uppercase tracking-wider font-medium hover:opacity-90 transition-opacity shrink-0 cursor-pointer"
               >
-                {tNav('searchSubmit')}
+                <span className="hidden sm:inline">{tNav('searchSubmit')}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -252,40 +255,27 @@ export function Header({
                   </>
                 ) : (
                   <>
-                    {/* Mobile & Tablet Wordmark */}
+                    {/* Brand Name on Left (Mobile & Desktop) */}
                     <Link
                       href="/"
-                      className="lg:hidden h-9 inline-flex items-center font-heading text-xl font-medium leading-none text-foreground tracking-tight whitespace-nowrap shrink-0"
+                      className="h-9 inline-flex items-center font-heading text-lg sm:text-xl font-medium leading-none text-foreground hover:text-primary tracking-tight whitespace-nowrap shrink-0 transition-colors duration-200"
                     >
-                      {shortBrandName}
+                      <span className="sm:hidden">{shortBrandName}</span>
+                      <span className="hidden sm:inline">{settings.shopName}</span>
                     </Link>
-
-                    {/* Desktop Left Nav */}
-                    <nav
-                      aria-label={tNav('primaryNav')}
-                      className="hidden lg:flex items-center gap-0.5"
-                    >
-                      {navLinks}
-                    </nav>
                   </>
                 )}
               </div>
 
-              {/* Center Zone: Tablet Nav (md) / Desktop Wordmark (lg) */}
+              {/* Center Zone: Primary Nav Links (md & Desktop) */}
               {mode === 'store' ? (
                 <div className="hidden md:flex lg:col-span-4 items-center justify-center">
                   <nav
                     aria-label={tNav('primaryNav')}
-                    className="flex lg:hidden items-center gap-0.5"
+                    className="flex items-center gap-0.5 lg:gap-1"
                   >
                     {navLinks}
                   </nav>
-                  <Link
-                    href="/"
-                    className="hidden lg:inline-flex h-9 items-center justify-center font-heading text-2xl font-medium leading-none tracking-tight text-foreground hover:text-primary transition-colors duration-200 whitespace-nowrap"
-                  >
-                    {settings.shopName}
-                  </Link>
                 </div>
               ) : (
                 <div className="hidden lg:block lg:col-span-4" />
