@@ -82,6 +82,7 @@
   button,
   [role="button"],
   nav a,
+  th,
   .select-none {
     -webkit-user-select: none;
     user-select: none;

@@ -1,15 +1,17 @@
 import NextAuth from 'next-auth';
 import { NextResponse } from 'next/server';
+import { ADMIN_GATE_COOKIE, verifyAdminGateToken } from '@/lib/admin-gate';
 import { authConfig } from '../auth.config';
 
 const { auth } = NextAuth(authConfig);
 
-export const proxy = auth((req) => {
+export const proxy = auth(async (req) => {
   const { pathname, search } = req.nextUrl;
   const isLoggedIn = Boolean(req.auth?.user);
-  const hasGate = req.cookies.get('zariwala_admin_gate')?.value === '1';
+  const gateToken = req.cookies.get(ADMIN_GATE_COOKIE)?.value;
+  const hasGate = await verifyAdminGateToken(gateToken);
 
-  // Block direct /admin* URL probes unless unlocked via 7-tap / shortcut or active session
+  // Block direct /admin* URL probes unless unlocked via signed 60s gate or active session
   if (!isLoggedIn && !hasGate) {
     return NextResponse.rewrite(new URL('/_not-found', req.url));
   }

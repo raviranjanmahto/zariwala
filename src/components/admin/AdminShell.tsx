@@ -140,7 +140,7 @@ export function AdminShell({
   );
 
   return (
-    <div className="min-h-dvh bg-background text-foreground flex flex-col">
+    <div className="min-h-dvh bg-background text-foreground flex flex-col select-none">
       <Header
         mode="admin"
         settings={settings}
