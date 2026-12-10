@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Header } from '@/components/layout/Header';
-import { Container, Section, Stack } from '@/components/layout/primitives';
+import { Container, Section } from '@/components/layout/primitives';
 import { Button } from '@/components/ui/Button';
 import type { EffectiveShopSettings } from '@/lib/settings';
 
@@ -36,6 +36,15 @@ export function AdminShell({
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen]);
+
   const navItems = [
     { href: '/admin', label: tAdminNav('dashboard'), icon: LayoutDashboard },
     { href: '/admin/products', label: tAdminNav('products'), icon: Package },
@@ -46,14 +55,14 @@ export function AdminShell({
   ];
 
   const navContent = (
-    <Stack gap="lg" className="h-full justify-between">
-      <Stack gap="md">
-        <p className="px-3 text-xs uppercase tracking-widest text-muted">
-          {tAdminNav('console')}
-        </p>
+    <div className="h-full flex flex-col justify-between gap-6">
+      <div className="flex flex-col gap-5">
+        <div>
+          <p className="px-3 mb-2 type-eyebrow text-accent">
+            {tAdminNav('console')}
+          </p>
 
-        <nav aria-label={tAdminNav('navigationLabel')}>
-          <Stack gap="xs">
+          <nav aria-label={tAdminNav('navigationLabel')} className="flex flex-col gap-0.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const isActive =
@@ -66,50 +75,67 @@ export function AdminShell({
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`min-h-11 px-3 py-2 rounded-theme-sm text-sm font-medium flex items-center gap-3 transition-colors ${
+                  className={`h-9 px-3 rounded-theme-sm text-xs flex items-center gap-2.5 transition-colors ${
                     isActive
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted hover:text-foreground hover:bg-surface-alt'
+                      ? 'bg-primary/10 text-primary font-semibold'
+                      : 'text-muted font-medium hover:text-foreground hover:bg-surface-alt'
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <Icon
+                    className={`h-4 w-4 shrink-0 ${isActive ? 'text-primary' : 'text-muted'}`}
+                    strokeWidth={isActive ? 2 : 1.5}
+                    aria-hidden="true"
+                  />
                   <span className="truncate">{item.label}</span>
                 </Link>
               );
             })}
-          </Stack>
-        </nav>
-      </Stack>
+          </nav>
+        </div>
 
-      <Stack gap="sm" className="pt-4 border-t border-border">
-        <Link
-          href="/"
-          className="min-h-11 px-3 py-2 rounded-theme-sm text-xs font-medium text-muted hover:text-foreground hover:bg-surface-alt flex items-center gap-2"
-        >
-          <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{tAdminNav('viewStore')}</span>
-        </Link>
-        <Link
-          href="/design-system"
-          className="min-h-11 px-3 py-2 rounded-theme-sm text-xs font-medium text-muted hover:text-foreground hover:bg-surface-alt flex items-center gap-2"
-        >
-          <Palette className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{tAdminNav('designSystem')}</span>
-        </Link>
+        <div className="pt-4 border-t border-border flex flex-col gap-0.5">
+          <Link
+            href="/"
+            onClick={() => setMobileOpen(false)}
+            className="h-9 px-3 rounded-theme-sm text-xs font-medium text-muted hover:text-foreground hover:bg-surface-alt flex items-center gap-2.5 transition-colors"
+          >
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{tAdminNav('viewStore')}</span>
+          </Link>
+          <Link
+            href="/design-system"
+            onClick={() => setMobileOpen(false)}
+            className="h-9 px-3 rounded-theme-sm text-xs font-medium text-muted hover:text-foreground hover:bg-surface-alt flex items-center gap-2.5 transition-colors"
+          >
+            <Palette className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{tAdminNav('designSystem')}</span>
+          </Link>
+        </div>
+      </div>
+
+      <div className="pt-4 border-t border-border flex flex-col gap-2.5">
         {userEmail ? (
-          <p className="px-3 text-xs text-muted truncate">{userEmail}</p>
+          <div className="px-2.5 py-2 rounded-theme-sm border border-border bg-surface-alt/60 flex items-center gap-2.5">
+            <span className="h-7 w-7 rounded-full bg-primary text-primary-foreground text-xs font-medium inline-flex items-center justify-center shrink-0 uppercase">
+              {userEmail.charAt(0)}
+            </span>
+            <span className="text-xs text-foreground font-medium truncate">{userEmail}</span>
+          </div>
         ) : null}
         <Button
           variant="outline"
-          size="md"
+          size="sm"
           fullWidth
-          onClick={() => signOut({ callbackUrl: '/admin/login' })}
+          onClick={async () => {
+            await signOut({ redirect: false });
+            window.location.assign('/admin/login');
+          }}
         >
-          <LogOut className="h-4 w-4" aria-hidden="true" />
+          <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{tAdminNav('signOut')}</span>
         </Button>
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   );
 
   return (
@@ -121,34 +147,43 @@ export function AdminShell({
       />
 
       <div className="flex-1 flex min-w-0">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:block w-64 shrink-0 border-r border-border bg-surface p-6">
+        {/* Sticky Desktop Sidebar */}
+        <aside className="hidden lg:block w-60 shrink-0 border-r border-border bg-surface p-4 lg:sticky lg:top-16 lg:self-start lg:h-dvh overflow-y-auto">
           {navContent}
         </aside>
 
-        {/* Main Content using Design System Section + Container Primitives */}
+        {/* Main Content */}
         <main className="flex-1 min-w-0">
-          <Section spacing="md" surface="background">
+          <Section spacing="sm" surface="background" className="pt-5 md:pt-6">
             <Container size="wide">{children}</Container>
           </Section>
         </main>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer (Click outside or Escape to close) */}
       {mobileOpen ? (
-        <div className="fixed inset-0 z-50 bg-foreground/50 flex lg:hidden">
-          <div className="w-72 bg-surface h-full p-6 border-r border-border overflow-y-auto">
-            <div className="flex justify-end mb-2">
+        <div
+          className="fixed inset-0 z-50 bg-foreground/50 flex lg:hidden"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileOpen(false);
+          }}
+        >
+          <div className="w-72 bg-surface h-full p-4 border-r border-border flex flex-col overflow-y-auto">
+            <div className="pb-3 mb-3 border-b border-border flex items-center justify-between gap-2">
+              <span className="font-heading text-base font-medium text-foreground truncate">
+                {settings.shopName}
+              </span>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label={tNav('closeAdminMenu')}
-                className="h-11 w-11 inline-flex items-center justify-center rounded-theme-sm text-muted hover:text-foreground hover:bg-surface-alt cursor-pointer"
+                className="h-9 w-9 inline-flex items-center justify-center rounded-theme-sm text-muted hover:text-foreground hover:bg-surface-alt cursor-pointer shrink-0"
               >
-                <X className="h-5 w-5" aria-hidden="true" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            {navContent}
+            <div className="flex-1 min-h-0">{navContent}</div>
           </div>
         </div>
       ) : null}

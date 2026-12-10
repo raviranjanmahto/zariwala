@@ -4,6 +4,8 @@ import { redirect } from 'next/navigation';
 import { ArrowRight } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 import { auth } from '@/auth';
+import { shopConfig } from '@/config/shop.config';
+import { AdminDashboardCharts } from '@/components/admin/AdminDashboardCharts';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { Card, Grid, PageHeader, Stack } from '@/components/layout/primitives';
 import { Badge } from '@/components/ui/Badge';
@@ -32,10 +34,11 @@ export default async function AdminDashboardPage() {
     redirect('/admin/login');
   }
 
-  const [settings, tDash, tOrders, tCommon] = await Promise.all([
+  const [settings, tDash, tOrders, tCat, tCommon] = await Promise.all([
     getEffectiveShopSettings(),
     getTranslations('admin.dashboard'),
     getTranslations('admin.orders'),
+    getTranslations('categories'),
     getTranslations('common'),
   ]);
 
@@ -69,16 +72,28 @@ export default async function AdminDashboardPage() {
 
   await connectDB();
 
+  const sevenDaysAgo = new Date();
+  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+  sevenDaysAgo.setHours(0, 0, 0, 0);
+
   const [
     totalProducts,
     lowStockCount,
+    outOfStockCount,
     lowStockProducts,
     newOrdersCount,
     totalCustomers,
     recentOrders,
+    orderAgg,
+    categoryAgg,
+    dailyOrderAgg,
   ] = await Promise.all([
     Product.countDocuments(),
-    Product.countDocuments({ $expr: { $lte: ['$stockQty', '$lowStockThreshold'] } }),
+    Product.countDocuments({
+      stockQty: { $gt: 0 },
+      $expr: { $lte: ['$stockQty', '$lowStockThreshold'] },
+    }),
+    Product.countDocuments({ stockQty: { $lte: 0 } }),
     Product.find({ $expr: { $lte: ['$stockQty', '$lowStockThreshold'] } })
       .sort({ stockQty: 1 })
       .limit(8)
@@ -86,59 +101,127 @@ export default async function AdminDashboardPage() {
     Order.countDocuments({ status: 'New' }),
     Customer.countDocuments(),
     Order.find().sort({ createdAt: -1 }).limit(6).lean(),
+    Order.aggregate<{ _id: string; count: number; amount: number }>([
+      { $group: { _id: '$status', count: { $sum: 1 }, amount: { $sum: '$totalAmount' } } },
+    ]),
+    Product.aggregate<{ _id: string; count: number; stock: number }>([
+      { $group: { _id: '$category', count: { $sum: 1 }, stock: { $sum: '$stockQty' } } },
+    ]),
+    Order.aggregate<{ _id: string; count: number; amount: number }>([
+      { $match: { createdAt: { $gte: sevenDaysAgo } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          count: { $sum: 1 },
+          amount: { $sum: '$totalAmount' },
+        },
+      },
+    ]),
   ]);
+
+  const dailyMap = new Map(dailyOrderAgg.map((d) => [d._id, d]));
+  const dailyOrders = Array.from({ length: 7 }, (_, idx) => {
+    const dt = new Date(sevenDaysAgo);
+    dt.setDate(sevenDaysAgo.getDate() + idx);
+    const key = dt.toISOString().slice(0, 10);
+    const label = dt.toLocaleDateString('en-IN', { weekday: 'short' });
+    return {
+      dateLabel: label,
+      count: dailyMap.get(key)?.count ?? 0,
+      amount: dailyMap.get(key)?.amount ?? 0,
+    };
+  });
+
+  const stockHealth = {
+    healthy: Math.max(0, totalProducts - lowStockCount - outOfStockCount),
+    lowStock: lowStockCount,
+    outOfStock: outOfStockCount,
+  };
+
+  const orderStatMap = new Map(orderAgg.map((o) => [o._id, o]));
+  const orderStats = (['New', 'Confirmed', 'Dispatched', 'Done'] as const).map((status) => ({
+    status,
+    label: statusLabel(status),
+    count: orderStatMap.get(status)?.count ?? 0,
+    amount: orderStatMap.get(status)?.amount ?? 0,
+  }));
+  const totalOrdersCount = orderStats.reduce((sum, s) => sum + s.count, 0);
+  const totalRevenue = orderStats.reduce((sum, s) => sum + s.amount, 0);
+
+  const catStatMap = new Map(categoryAgg.map((c) => [c._id, c]));
+  const categoryStats = shopConfig.categories.map((cat) => ({
+    slug: cat.slug,
+    label: tCat.has(`${cat.slug}.name`) ? tCat(`${cat.slug}.name`) : cat.name,
+    count: catStatMap.get(cat.slug)?.count ?? 0,
+    stock: catStatMap.get(cat.slug)?.stock ?? 0,
+  }));
 
   return (
     <AdminShell settings={settings} userEmail={session.user.email}>
-      <Stack gap="xl">
-        <PageHeader
-          kicker={tDash('kicker')}
-          title={tDash('title')}
-          description={tDash('description')}
-          actions={
-            <Link href="/admin/products">
-              <Button variant="primary" size="md">
-                {tDash('manageProducts')}
-              </Button>
-            </Link>
-          }
-        />
+      <Stack gap="lg">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-border">
+          <div className="flex flex-col gap-1">
+            <p className="type-eyebrow text-accent">{tDash('kicker')}</p>
+            <h1 className="type-h2 text-foreground">{tDash('title')}</h1>
+            <p className="text-sm text-muted">{tDash('description')}</p>
+          </div>
+          <Link href="/admin/products" className="shrink-0">
+            <Button variant="primary" size="sm">
+              {tDash('manageProducts')}
+            </Button>
+          </Link>
+        </div>
 
-        {/* KPI Grid */}
-        <Grid cols={4} gap="md">
-          <Card padding="md">
-            <Stack gap="xs">
-              <span className="text-xs text-muted">{tDash('kpiTotalDesigns')}</span>
-              <span className="text-3xl font-semibold text-foreground tabular-nums">
-                {totalProducts}
-              </span>
-            </Stack>
-          </Card>
-          <Card padding="md">
-            <Stack gap="xs">
-              <span className="text-xs text-muted">{tDash('kpiLowStock')}</span>
-              <span className="text-3xl font-semibold text-warning tabular-nums">
-                {lowStockCount}
-              </span>
-            </Stack>
-          </Card>
-          <Card padding="md">
-            <Stack gap="xs">
-              <span className="text-xs text-muted">{tDash('kpiNewOrders')}</span>
-              <span className="text-3xl font-semibold text-primary tabular-nums">
-                {newOrdersCount}
-              </span>
-            </Stack>
-          </Card>
-          <Card padding="md">
-            <Stack gap="xs">
-              <span className="text-xs text-muted">{tDash('kpiTotalCustomers')}</span>
-              <span className="text-3xl font-semibold text-foreground tabular-nums">
-                {totalCustomers}
-              </span>
-            </Stack>
-          </Card>
-        </Grid>
+        {/* Clickable 2x2 / 4-Col KPI Grid */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          <Link
+            href="/admin/products"
+            className="p-4 md:p-5 border border-border rounded-theme-sm bg-surface hover:border-primary/40 transition-colors flex flex-col gap-1.5"
+          >
+            <span className="type-eyebrow text-muted">{tDash('kpiTotalDesigns')}</span>
+            <span className="font-heading text-2xl md:text-3xl font-medium text-foreground tabular-nums">
+              {totalProducts}
+            </span>
+          </Link>
+          <Link
+            href="/admin/stock"
+            className="p-4 md:p-5 border border-border rounded-theme-sm bg-surface hover:border-primary/40 transition-colors flex flex-col gap-1.5"
+          >
+            <span className="type-eyebrow text-muted">{tDash('kpiLowStock')}</span>
+            <span className="font-heading text-2xl md:text-3xl font-medium text-warning tabular-nums">
+              {lowStockCount}
+            </span>
+          </Link>
+          <Link
+            href="/admin/orders"
+            className="p-4 md:p-5 border border-border rounded-theme-sm bg-surface hover:border-primary/40 transition-colors flex flex-col gap-1.5"
+          >
+            <span className="type-eyebrow text-muted">{tDash('kpiNewOrders')}</span>
+            <span className="font-heading text-2xl md:text-3xl font-medium text-primary tabular-nums">
+              {newOrdersCount}
+            </span>
+          </Link>
+          <Link
+            href="/admin/customers"
+            className="p-4 md:p-5 border border-border rounded-theme-sm bg-surface hover:border-primary/40 transition-colors flex flex-col gap-1.5"
+          >
+            <span className="type-eyebrow text-muted">{tDash('kpiTotalCustomers')}</span>
+            <span className="font-heading text-2xl md:text-3xl font-medium text-foreground tabular-nums">
+              {totalCustomers}
+            </span>
+          </Link>
+        </div>
+
+        <AdminDashboardCharts
+          orderStats={orderStats}
+          categoryStats={categoryStats}
+          dailyOrders={dailyOrders}
+          stockHealth={stockHealth}
+          totalRevenue={totalRevenue}
+          totalOrders={totalOrdersCount}
+          ordersTitle={tDash('recentOrdersTitle')}
+          catalogTitle={tDash('kpiTotalDesigns')}
+        />
 
         <Grid cols={2} gap="lg">
           {/* Low Stock Watchlist */}

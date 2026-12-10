@@ -15,7 +15,13 @@ import { useCart } from '@/components/providers/CartProvider';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Badge, Button, EmptyState, Field, Input, Textarea, TextileImage } from '@/components/ui';
 import type { EffectiveShopSettings } from '@/lib/settings';
+import { z } from 'zod';
 import { formatINR } from '@/lib/whatsapp';
+
+const cartCustomerSchema = z.object({
+  customerName: z.string().trim().min(2),
+  customerCity: z.string().trim().min(2),
+});
 
 export function CartClient({ settings }: { settings: EffectiveShopSettings }) {
   const t = useTranslations('cart');
@@ -41,7 +47,8 @@ export function CartClient({ settings }: { settings: EffectiveShopSettings }) {
     event.preventDefault();
     setFormError('');
 
-    if (customerName.trim().length < 2 || customerCity.trim().length < 2) {
+    const parsed = cartCustomerSchema.safeParse({ customerName, customerCity });
+    if (!parsed.success) {
       setFormError(t('nameCityRequired'));
       return;
     }
@@ -231,7 +238,7 @@ export function CartClient({ settings }: { settings: EffectiveShopSettings }) {
 
       {/* Right: Unboxed WhatsApp Checkout Form (No Nested Card) */}
       <div className="lg:col-span-5 lg:sticky lg:top-20 border-t lg:border-t-0 lg:border-l border-border pt-6 lg:pt-0 lg:pl-8">
-        <form onSubmit={handleSubmitOrder}>
+        <form noValidate onSubmit={handleSubmitOrder}>
             <Stack gap="sm">
               <h3 className="font-heading text-xl font-medium text-foreground">{t('summaryTitle')}</h3>
 
@@ -246,9 +253,11 @@ export function CartClient({ settings }: { settings: EffectiveShopSettings }) {
                 <Field label={t('customerName')} htmlFor="cart-name" required>
                   <Input
                     id="cart-name"
-                    required
                     value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
+                    onChange={(e) => {
+                      setCustomerName(e.target.value);
+                      if (formError) setFormError('');
+                    }}
                     placeholder={t('customerNamePlaceholder')}
                   />
                 </Field>
@@ -256,9 +265,11 @@ export function CartClient({ settings }: { settings: EffectiveShopSettings }) {
                 <Field label={t('customerCity')} htmlFor="cart-city" required>
                   <Input
                     id="cart-city"
-                    required
                     value={customerCity}
-                    onChange={(e) => setCustomerCity(e.target.value)}
+                    onChange={(e) => {
+                      setCustomerCity(e.target.value);
+                      if (formError) setFormError('');
+                    }}
                     placeholder={t('customerCityPlaceholder')}
                   />
                 </Field>

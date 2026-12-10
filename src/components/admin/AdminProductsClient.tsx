@@ -17,11 +17,12 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { shopConfig, type SoldAsOption } from '@/config/shop.config';
-import { Card, Grid, PageHeader, Stack } from '@/components/layout/primitives';
+import { Grid, Stack } from '@/components/layout/primitives';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Field, Input, Select, Textarea } from '@/components/ui/FormControls';
+import { DropdownSelect } from '@/components/ui/DropdownSelect';
+import { Field, Input, Textarea } from '@/components/ui/FormControls';
 import { Modal } from '@/components/ui/Modal';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState } from '@/components/ui/States';
@@ -91,6 +92,8 @@ export function AdminProductsClient({
   const { showToast } = useToast();
   const [products, setProducts] = useState<SerializedProduct[]>(initialProducts);
   const [search, setSearch] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [page, setPage] = useState(1);
 
   const [editorOpen, setEditorOpen] = useState(false);
@@ -324,6 +327,7 @@ export function AdminProductsClient({
   };
 
   const filtered = products.filter((p) => {
+    if (categoryFilter && p.category !== categoryFilter) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return (
@@ -341,42 +345,71 @@ export function AdminProductsClient({
   );
 
   return (
-    <Stack gap="xl">
-      <PageHeader
-        kicker={t('kicker')}
-        title={t('title')}
-        description={t('description')}
-        actions={
-          <Stack direction="horizontal" gap="sm" wrap>
-            <Button variant="outline" size="md" onClick={() => setImportOpen(true)}>
-              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
-              <span>{t('importBtn')}</span>
-            </Button>
-            <Button variant="primary" size="md" onClick={openCreate}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>{t('addBtn')}</span>
-            </Button>
-          </Stack>
-        }
-      />
+    <Stack gap="lg">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-border">
+        <div className="flex flex-col gap-1">
+          <p className="type-eyebrow text-accent">{t('kicker')}</p>
+          <h1 className="type-h2 text-foreground">{t('title')}</h1>
+          <p className="text-sm text-muted">{t('description')}</p>
+        </div>
+        <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
+          <Button variant="outline" size="sm" onClick={() => setImportOpen(true)}>
+            <FileSpreadsheet className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t('importBtn')}</span>
+          </Button>
+          <Button variant="primary" size="sm" onClick={openCreate}>
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t('addBtn')}</span>
+          </Button>
+        </div>
+      </div>
 
-      <Card padding="sm">
-        <div className="flex items-center gap-3">
-          <Search className="h-4 w-4 text-muted shrink-0" aria-hidden="true" />
+      <div className="flex items-center gap-2 sm:gap-3">
+        <div className="relative flex-1 min-w-0 sm:max-w-md transition-all duration-200">
+          <Search
+            className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
           <Input
             type="search"
             value={search}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             onChange={(e) => {
               setSearch(e.target.value);
               setPage(1);
             }}
             placeholder={t('searchPlaceholder')}
+            className="pl-9"
           />
-          <span className="text-xs text-muted whitespace-nowrap tabular-nums">
+        </div>
+
+        <div
+          className={`items-center gap-2 sm:gap-3 shrink-0 sm:ml-auto ${
+            searchFocused ? 'hidden sm:flex' : 'flex'
+          }`}
+        >
+          <div className="w-44 sm:w-56">
+            <DropdownSelect
+              value={categoryFilter}
+              onChange={(val) => {
+                setCategoryFilter(val);
+                setPage(1);
+              }}
+              options={[
+                { value: '', label: t('colProduct') },
+                ...shopConfig.categories.map((cat) => ({
+                  value: cat.slug,
+                  label: tCat.has(`${cat.slug}.name`) ? tCat(`${cat.slug}.name`) : cat.name,
+                })),
+              ]}
+            />
+          </div>
+          <span className="hidden sm:inline text-xs text-muted whitespace-nowrap tabular-nums">
             {t('itemsCount', { count: filtered.length })}
           </span>
         </div>
-      </Card>
+      </div>
 
       {paginated.length === 0 ? (
         <EmptyState
@@ -390,18 +423,101 @@ export function AdminProductsClient({
         />
       ) : (
         <Stack gap="md">
-          <Card padding="none">
+          {/* Mobile Product Cards (< md) */}
+          <div className="md:hidden divide-y divide-border border-y border-border">
+            {paginated.map((product) => (
+              <div key={product.id} className="py-3.5 flex gap-3">
+                <div className="w-16 shrink-0 rounded-theme-sm overflow-hidden border border-border bg-surface-alt">
+                  <TextileImage
+                    src={product.images[0]?.url}
+                    alt={product.name}
+                    aspect="3/4"
+                  />
+                </div>
+                <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="type-eyebrow text-muted tabular-nums">
+                        {product.designNumber}
+                      </p>
+                      <p className="text-sm font-medium text-foreground truncate">
+                        {product.name}
+                      </p>
+                      <p className="text-xs text-muted tabular-nums">
+                        {formatINR(product.retailPrice)} · {t('colWholesale')}:{' '}
+                        {formatINR(product.wholesalePrice)} ({product.moq})
+                      </p>
+                    </div>
+                    <Badge
+                      tone={
+                        product.stockQty === 0
+                          ? 'danger'
+                          : product.stockQty <= product.lowStockThreshold
+                            ? 'warning'
+                            : 'success'
+                      }
+                    >
+                      {product.stockQty}
+                    </Badge>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1">
+                      <Badge tone={product.published ? 'primary' : 'neutral'}>
+                        {product.published ? t('published') : t('draft')}
+                      </Badge>
+                      {product.featured ? (
+                        <Badge tone="accent">{t('featured')}</Badge>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {product.published ? (
+                        <Link
+                          href={`/product/${product.slug}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={t('viewOnStore', { design: product.designNumber })}
+                          className="h-9 w-9 inline-flex items-center justify-center rounded-theme-sm text-muted hover:text-foreground hover:bg-surface-alt"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Link>
+                      ) : null}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEdit(product)}
+                        aria-label={t('editItem', { design: product.designNumber })}
+                      >
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setDeleteTarget(product)}
+                        aria-label={t('deleteItem', { design: product.designNumber })}
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-danger" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Product Table (md+) */}
+          <div className="hidden md:block border border-border rounded-theme-sm bg-surface overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
                 <thead>
                   <tr className="border-b border-border bg-surface-alt text-xs text-muted">
-                    <th className="p-4 font-medium">{t('colDesign')}</th>
-                    <th className="p-4 font-medium">{t('colProduct')}</th>
-                    <th className="p-4 font-medium text-right">{t('colRetail')}</th>
-                    <th className="p-4 font-medium text-right">{t('colWholesale')}</th>
-                    <th className="p-4 font-medium text-right">{t('colStock')}</th>
-                    <th className="p-4 font-medium">{t('colStatus')}</th>
-                    <th className="p-4 font-medium text-right">{t('colActions')}</th>
+                    <th className="p-3.5 font-medium">{t('colDesign')}</th>
+                    <th className="p-3.5 font-medium">{t('colProduct')}</th>
+                    <th className="p-3.5 font-medium text-right">{t('colRetail')}</th>
+                    <th className="p-3.5 font-medium text-right">{t('colWholesale')}</th>
+                    <th className="p-3.5 font-medium text-right">{t('colStock')}</th>
+                    <th className="p-3.5 font-medium">{t('colStatus')}</th>
+                    <th className="p-3.5 font-medium text-right">{t('colActions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -410,10 +526,10 @@ export function AdminProductsClient({
                       key={product.id}
                       className="border-b border-border last:border-b-0 hover:bg-surface-alt/50"
                     >
-                      <td className="p-4 font-semibold tabular-nums whitespace-nowrap">
+                      <td className="p-3.5 font-semibold tabular-nums whitespace-nowrap">
                         {product.designNumber}
                       </td>
-                      <td className="p-4">
+                      <td className="p-3.5">
                         <div className="flex items-center gap-3">
                           <div className="w-10 shrink-0 rounded-theme-sm overflow-hidden border border-border">
                             <TextileImage
@@ -432,13 +548,13 @@ export function AdminProductsClient({
                           </div>
                         </div>
                       </td>
-                      <td className="p-4 text-right tabular-nums whitespace-nowrap">
+                      <td className="p-3.5 text-right tabular-nums whitespace-nowrap">
                         {formatINR(product.retailPrice)}
                       </td>
-                      <td className="p-4 text-right tabular-nums whitespace-nowrap text-accent font-medium">
+                      <td className="p-3.5 text-right tabular-nums whitespace-nowrap text-accent font-medium">
                         {formatINR(product.wholesalePrice)} ({product.moq})
                       </td>
-                      <td className="p-4 text-right">
+                      <td className="p-3.5 text-right">
                         <Badge
                           tone={
                             product.stockQty === 0
@@ -451,7 +567,7 @@ export function AdminProductsClient({
                           {product.stockQty}
                         </Badge>
                       </td>
-                      <td className="p-4">
+                      <td className="p-3.5">
                         <div className="flex flex-wrap items-center gap-1">
                           <Badge tone={product.published ? 'primary' : 'neutral'}>
                             {product.published ? t('published') : t('draft')}
@@ -461,13 +577,15 @@ export function AdminProductsClient({
                           ) : null}
                         </div>
                       </td>
-                      <td className="p-4 text-right">
+                      <td className="p-3.5 text-right">
                         <div className="inline-flex items-center gap-1">
                           {product.published ? (
                             <Link
                               href={`/product/${product.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
                               aria-label={t('viewOnStore', { design: product.designNumber })}
-                              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-theme-sm text-muted hover:text-foreground hover:bg-surface-alt"
+                              className="h-9 w-9 inline-flex items-center justify-center rounded-theme-sm text-muted hover:text-foreground hover:bg-surface-alt"
                             >
                               <ExternalLink className="h-4 w-4" aria-hidden="true" />
                             </Link>
@@ -495,19 +613,27 @@ export function AdminProductsClient({
                 </tbody>
               </table>
             </div>
-          </Card>
+          </div>
 
-          {totalPages > 1 ? (
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          ) : null}
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <span className="text-xs text-muted whitespace-nowrap tabular-nums">
+              {t('itemsCount', { count: filtered.length })}
+            </span>
+            {totalPages > 1 ? (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={(nextPage) => {
+                  setPage(nextPage);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            ) : null}
+          </div>
         </Stack>
       )}
 
-      {/* Product Create/Edit Modal */}
+      {/* Product Create/Edit Modal (Native Bottom Sheet on Mobile) */}
       <Modal
         open={editorOpen}
         onClose={() => setEditorOpen(false)}
@@ -518,6 +644,7 @@ export function AdminProductsClient({
         }
         description={t('modalDescription')}
         size="xl"
+        mobileSheet
       >
         <form onSubmit={handleSave}>
           <Stack gap="lg">
@@ -541,58 +668,48 @@ export function AdminProductsClient({
                 />
               </Field>
               <Field label={t('fieldCategory')} htmlFor="p-cat" required>
-                <Select
+                <DropdownSelect
                   id="p-cat"
                   value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                >
-                  {shopConfig.categories.map((c) => (
-                    <option key={c.slug} value={c.slug}>
-                      {tCat.has(`${c.slug}.name`) ? tCat(`${c.slug}.name`) : c.name}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={(val) => setForm({ ...form, category: val })}
+                  options={shopConfig.categories.map((c) => ({
+                    value: c.slug,
+                    label: tCat.has(`${c.slug}.name`) ? tCat(`${c.slug}.name`) : c.name,
+                  }))}
+                />
               </Field>
               <Field label={t('fieldFabric')} htmlFor="p-fabric" required>
-                <Select
+                <DropdownSelect
                   id="p-fabric"
                   value={form.fabric}
-                  onChange={(e) => setForm({ ...form, fabric: e.target.value })}
-                >
-                  {shopConfig.fabricTypes.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={(val) => setForm({ ...form, fabric: val })}
+                  options={shopConfig.fabricTypes.map((f) => ({
+                    value: f,
+                    label: f,
+                  }))}
+                />
               </Field>
               <Field label={t('fieldWorkType')} htmlFor="p-work" required>
-                <Select
+                <DropdownSelect
                   id="p-work"
                   value={form.workType}
-                  onChange={(e) => setForm({ ...form, workType: e.target.value })}
-                >
-                  {shopConfig.workTypes.map((w) => (
-                    <option key={w} value={w}>
-                      {w}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={(val) => setForm({ ...form, workType: val })}
+                  options={shopConfig.workTypes.map((w) => ({
+                    value: w,
+                    label: w,
+                  }))}
+                />
               </Field>
               <Field label={t('fieldSoldAs')} htmlFor="p-unit" required>
-                <Select
+                <DropdownSelect
                   id="p-unit"
                   value={form.soldAs}
-                  onChange={(e) =>
-                    setForm({ ...form, soldAs: e.target.value as SoldAsOption })
-                  }
-                >
-                  {shopConfig.soldAsOptions.map((u) => (
-                    <option key={u} value={u}>
-                      {tProd(`units.${u}`)}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={(val) => setForm({ ...form, soldAs: val as SoldAsOption })}
+                  options={shopConfig.soldAsOptions.map((u) => ({
+                    value: u,
+                    label: tProd(`units.${u}`),
+                  }))}
+                />
               </Field>
               <Field label={t('fieldRetailPrice')} htmlFor="p-retail" required>
                 <Input
@@ -773,6 +890,7 @@ export function AdminProductsClient({
         title={t('importTitle')}
         description={t('importDesc')}
         size="md"
+        mobileSheet
       >
         <form onSubmit={handleBulkImport}>
           <Stack gap="md">
@@ -845,6 +963,7 @@ export function AdminProductsClient({
             : undefined
         }
         size="sm"
+        mobileSheet
         footer={
           <>
             <Button variant="outline" onClick={() => setDeleteTarget(null)}>

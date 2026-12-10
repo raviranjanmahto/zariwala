@@ -7,7 +7,6 @@ import {
   Card,
   Container,
   Grid,
-  PageHeader,
   Section,
   Stack,
 } from '@/components/layout/primitives';
@@ -68,61 +67,75 @@ export function DesignSystemShowcase() {
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
-      <Section spacing="sm" surface="surface" borderBottom>
+      <Section spacing="sm" surface="surface" borderBottom className="pt-5 md:pt-6">
         <Container>
-          <PageHeader
-            kicker="Internal Visual QA & Token Verification"
-            title="Design System & 8-Theme Matrix"
-            description="Inspect all 8 boutique themes in light and dark modes to verify WCAG AA contrast, heading hierarchy, Indic script rendering, 4px/8px spacing primitives, and every base component."
-            actions={
-              <Stack direction="horizontal" gap="sm" wrap>
-                <div className="flex items-center border border-border rounded-theme-sm bg-surface-alt p-1 gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setColorMode('light')}
-                    className={`min-h-9 px-3 text-xs font-medium rounded-theme-sm inline-flex items-center gap-1 cursor-pointer ${
-                      colorMode === 'light'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted hover:text-foreground'
-                    }`}
-                  >
-                    <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-                    Light
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setColorMode('dark')}
-                    className={`min-h-9 px-3 text-xs font-medium rounded-theme-sm inline-flex items-center gap-1 cursor-pointer ${
-                      colorMode === 'dark'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted hover:text-foreground'
-                    }`}
-                  >
-                    <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                    Dark
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setColorMode('system')}
-                    className={`min-h-9 px-3 text-xs font-medium rounded-theme-sm inline-flex items-center gap-1 cursor-pointer ${
-                      colorMode === 'system'
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted hover:text-foreground'
-                    }`}
-                  >
-                    <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-                    System
-                  </button>
-                </div>
-                <Link href="/">
-                  <Button variant="outline" size="sm">
-                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                    Back to Store
-                  </Button>
-                </Link>
-              </Stack>
-            }
-          />
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="flex flex-col gap-1 max-w-2xl">
+              <p className="type-eyebrow text-accent">
+                Internal Visual QA &amp; Token Verification
+              </p>
+              <h1 className="type-h2 text-foreground">
+                Design System &amp; 8-Theme Matrix
+              </h1>
+              <p className="text-sm text-muted">
+                Inspect all 8 boutique themes in light and dark modes to verify WCAG AA contrast,
+                heading hierarchy, Indic script rendering, 4px/8px spacing primitives, and every
+                base component.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="inline-flex items-center border border-border rounded-theme-sm bg-surface-alt p-0.5 gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => setColorMode('light')}
+                  className={`h-8 px-2.5 text-xs font-medium rounded-theme-sm inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                    colorMode === 'light'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted hover:text-foreground'
+                  }`}
+                >
+                  <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                  Light
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setColorMode('dark')}
+                  className={`h-8 px-2.5 text-xs font-medium rounded-theme-sm inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                    colorMode === 'dark'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted hover:text-foreground'
+                  }`}
+                >
+                  <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                  Dark
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setColorMode('system')}
+                  className={`h-8 px-2.5 text-xs font-medium rounded-theme-sm inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                    colorMode === 'system'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted hover:text-foreground'
+                  }`}
+                >
+                  <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+                  System
+                </button>
+              </div>
+              <Link href="/admin">
+                <Button variant="outline" size="sm">
+                  Admin
+                </Button>
+              </Link>
+              <Link href="/">
+                <Button variant="outline" size="sm">
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Store
+                </Button>
+              </Link>
+            </div>
+          </div>
         </Container>
       </Section>
 
@@ -151,8 +164,8 @@ export function DesignSystemShowcase() {
                       setThemeId(theme.id, true);
                       showToast(`Switched preview to ${theme.name}`, 'info');
                     }}
-                    className={`text-left theme-card p-4 transition-all cursor-pointer ${
-                      isActive ? 'ring-2 ring-primary border-primary' : 'hover:border-primary/60'
+                    className={`text-left rounded-theme-sm border bg-surface p-3.5 transition-colors cursor-pointer ${
+                      isActive ? 'border-primary bg-surface-alt/40' : 'border-border hover:border-primary/50'
                     }`}
                   >
                     <Stack gap="sm">

@@ -18,6 +18,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   secret: process.env.AUTH_SECRET || runtimeFallbackSecret,
   trustHost: true,
+  logger: {
+    error(error) {
+      if (error.name === 'CredentialsSignin') return;
+      console.error('[auth][error]', error.message);
+    },
+  },
   providers: [
     Credentials({
       name: 'Admin Credentials',
@@ -61,7 +67,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             email: admin.email,
             name: admin.name,
           };
-        } catch {
+        } catch (err) {
+          console.error('[auth][authorize] error:', err);
           return null;
         }
       },

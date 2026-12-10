@@ -3,6 +3,7 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { DropdownSelect } from '@/components/ui/DropdownSelect';
 
 export interface PaginationProps {
   currentPage: number;
@@ -54,7 +55,20 @@ export function Pagination({
         <span className="hidden sm:inline">{t('previousPage')}</span>
       </button>
 
-      <div className="flex items-center gap-1 tabular-nums">
+      <div className="sm:hidden w-24">
+        <DropdownSelect
+          placement="top"
+          ariaLabel={ariaLabel || t('paginationLabel')}
+          value={String(currentPage)}
+          onChange={(val) => onPageChange(Number(val))}
+          options={Array.from({ length: totalPages }, (_, idx) => {
+            const p = idx + 1;
+            return { value: String(p), label: `${p} / ${totalPages}` };
+          })}
+        />
+      </div>
+
+      <div className="hidden sm:flex items-center gap-1 tabular-nums">
         {pages.map((entry, idx) =>
           entry === 'ellipsis' ? (
             <span

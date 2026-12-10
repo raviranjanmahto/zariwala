@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
@@ -57,6 +57,39 @@ export function StoreShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [bannerVisible, setBannerVisible] = useState(true);
   const [switchingLocale, setSwitchingLocale] = useState(false);
+  const secretTapRef = useRef<{ count: number; timer: number | null }>({
+    count: 0,
+    timer: null,
+  });
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        router.push('/admin');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [router]);
+
+  const handleSecretAdminTap = () => {
+    const state = secretTapRef.current;
+    state.count += 1;
+    if (state.timer) {
+      window.clearTimeout(state.timer);
+    }
+    if (state.count >= 7) {
+      state.count = 0;
+      state.timer = null;
+      router.push('/admin');
+      return;
+    }
+    state.timer = window.setTimeout(() => {
+      state.count = 0;
+      state.timer = null;
+    }, 2000);
+  };
 
   const directWhatsAppUrl = buildWhatsAppUrl(
     settings.whatsappNumber,
@@ -275,19 +308,10 @@ export function StoreShell({
             </div>
           </div>
 
-          <div className="py-5 border-t border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-muted">
-            <p>
+          <div className="py-5 border-t border-border flex items-center justify-between gap-3 text-xs text-muted">
+            <p onClick={handleSecretAdminTap} className="select-none cursor-default">
               © {new Date().getFullYear()} {settings.shopName}. {tFooter('rights')}
             </p>
-            <div className="flex items-center gap-4">
-              <Link href="/design-system" className="hover:text-foreground transition-colors">
-                {tNav('designSystem')}
-              </Link>
-              <span aria-hidden="true">·</span>
-              <Link href="/admin" className="hover:text-foreground transition-colors">
-                {tNav('admin')}
-              </Link>
-            </div>
           </div>
         </Container>
       </footer>

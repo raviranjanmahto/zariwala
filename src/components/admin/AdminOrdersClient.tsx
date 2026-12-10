@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Card, PageHeader, Stack } from '@/components/layout/primitives';
+import { Card, Stack } from '@/components/layout/primitives';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Badge } from '@/components/ui/Badge';
-import { Select } from '@/components/ui/FormControls';
+import { DropdownSelect } from '@/components/ui/DropdownSelect';
+import { Input } from '@/components/ui/FormControls';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState } from '@/components/ui/States';
 import type { OrderStatus, SerializedOrder } from '@/lib/types';
@@ -39,6 +40,7 @@ export function AdminOrdersClient({
   const { showToast } = useToast();
   const [orders, setOrders] = useState<SerializedOrder[]>(initialOrders);
   const [statusFilter, setStatusFilter] = useState<'ALL' | OrderStatus>('ALL');
+  const [search, setSearch] = useState('');
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [page, setPage] = useState(1);
 
@@ -96,10 +98,17 @@ export function AdminOrdersClient({
     return map;
   }, [orders]);
 
-  const visibleOrders =
-    statusFilter === 'ALL'
-      ? orders
-      : orders.filter((order) => order.status === statusFilter);
+  const visibleOrders = orders.filter((order) => {
+    if (statusFilter !== 'ALL' && order.status !== statusFilter) return false;
+    if (!search.trim()) return true;
+    const q = search.toLowerCase();
+    return (
+      order.orderNumber.toLowerCase().includes(q) ||
+      order.customerName.toLowerCase().includes(q) ||
+      order.customerCity.toLowerCase().includes(q) ||
+      order.customerPhone.toLowerCase().includes(q)
+    );
+  });
 
   const totalPages = Math.max(1, Math.ceil(visibleOrders.length / ORDERS_PER_PAGE));
   const currentPage = Math.min(page, totalPages);
@@ -109,33 +118,52 @@ export function AdminOrdersClient({
   );
 
   return (
-    <Stack gap="xl">
-      <PageHeader
-        kicker={t('kicker')}
-        title={t('title')}
-        description={t('description')}
-        actions={
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-surface-alt border border-border rounded-theme-sm">
-            {(['ALL', ...STATUSES] as const).map((status) => (
-              <button
-                key={status}
-                type="button"
-                onClick={() => {
-                  setStatusFilter(status);
-                  setPage(1);
-                }}
-                className={`min-h-10 px-3 text-xs font-medium rounded-theme-sm transition-colors cursor-pointer tabular-nums ${
-                  statusFilter === status
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted hover:text-foreground'
-                }`}
-              >
-                {statusLabel(status)} ({counts[status]})
-              </button>
-            ))}
-          </div>
-        }
-      />
+    <Stack gap="lg">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-border">
+        <div className="flex flex-col gap-1">
+          <p className="type-eyebrow text-accent">{t('kicker')}</p>
+          <h1 className="type-h2 text-foreground">{t('title')}</h1>
+          <p className="text-sm text-muted">{t('description')}</p>
+        </div>
+
+        <div className="relative w-full sm:w-64 shrink-0">
+          <Search
+            className="h-4 w-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder={t('colDesign')}
+            className="pl-9"
+          />
+        </div>
+      </div>
+
+      {/* Clean Underline Status Tabs */}
+      <div className="border-b border-border flex items-center gap-6 overflow-x-auto lg:flex-wrap lg:overflow-visible">
+        {(['ALL', ...STATUSES] as const).map((status) => (
+          <button
+            key={status}
+            type="button"
+            onClick={() => {
+              setStatusFilter(status);
+              setPage(1);
+            }}
+            className={`pb-2.5 -mb-px text-xs uppercase tracking-wider font-medium whitespace-nowrap border-b transition-colors cursor-pointer tabular-nums ${
+              statusFilter === status
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted hover:text-foreground'
+            }`}
+          >
+            {statusLabel(status)} ({counts[status]})
+          </button>
+        ))}
+      </div>
 
       {paginatedOrders.length === 0 ? (
         <EmptyState title={t('emptyTitle')} description={t('emptyDesc')} />
@@ -179,20 +207,19 @@ export function AdminOrdersClient({
                     </span>
 
                     <div className="w-36 shrink-0">
-                      <Select
-                        aria-label={t('statusAria', { orderNumber: order.orderNumber })}
+                      <DropdownSelect
+                        ariaLabel={t('statusAria', { orderNumber: order.orderNumber })}
                         value={order.status}
-                        disabled={updatingId === order.id}
-                        onChange={(e) =>
-                          handleStatusChange(order.id, e.target.value as OrderStatus)
-                        }
-                      >
-                        {STATUSES.map((s) => (
-                          <option key={s} value={s}>
-                            {statusLabel(s)}
-                          </option>
-                        ))}
-                      </Select>
+                        onChange={(val) => {
+                          if (updatingId !== order.id) {
+                            handleStatusChange(order.id, val as OrderStatus);
+                          }
+                        }}
+                        options={STATUSES.map((s) => ({
+                          value: s,
+                          label: statusLabel(s),
+                        }))}
+                      />
                     </div>
 
                     {order.customerPhone ? (
@@ -203,9 +230,9 @@ export function AdminOrdersClient({
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="theme-btn-base min-h-11 px-3 py-2 text-xs bg-surface-alt text-foreground border-border hover:border-primary inline-flex items-center gap-1"
+                        className="theme-btn-base h-9 px-3 text-xs bg-surface-alt text-foreground border border-border hover:border-primary inline-flex items-center gap-1.5 whitespace-nowrap"
                       >
-                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                        <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t('followUp')}</span>
                       </a>
                     ) : null}
@@ -266,13 +293,21 @@ export function AdminOrdersClient({
             </Card>
           ))}
 
-          {totalPages > 1 ? (
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={setPage}
-            />
-          ) : null}
+          <div className="flex items-center justify-between gap-3 pt-1">
+            <span className="text-xs text-muted whitespace-nowrap tabular-nums">
+              {visibleOrders.length}
+            </span>
+            {totalPages > 1 ? (
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={(nextPage) => {
+                  setPage(nextPage);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            ) : null}
+          </div>
         </Stack>
       )}
     </Stack>

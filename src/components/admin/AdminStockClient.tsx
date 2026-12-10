@@ -3,11 +3,12 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Minus, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Card, Grid, PageHeader, Stack } from '@/components/layout/primitives';
+import { Card, Grid, Stack } from '@/components/layout/primitives';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { Field, Input, Select } from '@/components/ui/FormControls';
+import { DropdownSelect } from '@/components/ui/DropdownSelect';
+import { Field, Input } from '@/components/ui/FormControls';
 import { Pagination } from '@/components/ui/Pagination';
 import { EmptyState } from '@/components/ui/States';
 import type { SerializedProduct, SerializedStockLog } from '@/lib/types';
@@ -45,6 +46,7 @@ export function AdminStockClient({
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [onlyLowStock, setOnlyLowStock] = useState(false);
+  const [logReasonFilter, setLogReasonFilter] = useState('');
   const [logPage, setLogPage] = useState(1);
 
   const reasonLabel = (r: SerializedStockLog['reason']) => {
@@ -63,9 +65,13 @@ export function AdminStockClient({
   const lowStockList = products.filter((p) => p.stockQty <= p.lowStockThreshold);
   const visibleInventory = onlyLowStock ? lowStockList : products;
 
-  const totalLogPages = Math.max(1, Math.ceil(logs.length / LOGS_PER_PAGE));
+  const filteredLogs = logReasonFilter
+    ? logs.filter((l) => l.reason === logReasonFilter)
+    : logs;
+
+  const totalLogPages = Math.max(1, Math.ceil(filteredLogs.length / LOGS_PER_PAGE));
   const currentLogPage = Math.min(logPage, totalLogPages);
-  const paginatedLogs = logs.slice(
+  const paginatedLogs = filteredLogs.slice(
     (currentLogPage - 1) * LOGS_PER_PAGE,
     currentLogPage * LOGS_PER_PAGE
   );
@@ -121,8 +127,12 @@ export function AdminStockClient({
   };
 
   return (
-    <Stack gap="xl">
-      <PageHeader kicker={t('kicker')} title={t('title')} description={t('description')} />
+    <Stack gap="lg">
+      <div className="flex flex-col gap-1 pb-4 border-b border-border">
+        <p className="type-eyebrow text-accent">{t('kicker')}</p>
+        <h1 className="type-h2 text-foreground">{t('title')}</h1>
+        <p className="text-sm text-muted">{t('description')}</p>
+      </div>
 
       {lowStockList.length > 0 ? (
         <Card padding="md" muted>
@@ -149,26 +159,26 @@ export function AdminStockClient({
 
       <Grid cols={2} gap="lg">
         {/* Manual Adjustment Form */}
-        <Card padding="lg">
-          <form onSubmit={handleFormSubmit}>
+        <Card padding="md">
+          <form noValidate onSubmit={handleFormSubmit}>
             <Stack gap="md">
-              <h3>{t('recordMovementTitle')}</h3>
+              <h3 className="font-heading text-lg font-medium text-foreground">
+                {t('recordMovementTitle')}
+              </h3>
               <Field label={t('selectDesign')} htmlFor="stock-product" required>
-                <Select
+                <DropdownSelect
                   id="stock-product"
                   value={selectedProductId}
-                  onChange={(e) => setSelectedProductId(e.target.value)}
-                >
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {t('currentStockOption', {
-                        design: p.designNumber,
-                        name: p.name,
-                        qty: p.stockQty,
-                      })}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={setSelectedProductId}
+                  options={products.map((p) => ({
+                    value: p.id,
+                    label: t('currentStockOption', {
+                      design: p.designNumber,
+                      name: p.name,
+                      qty: p.stockQty,
+                    }),
+                  }))}
+                />
               </Field>
 
               <Grid cols={2} gap="sm">
@@ -181,23 +191,23 @@ export function AdminStockClient({
                   <Input
                     id="stock-delta"
                     type="number"
-                    required
                     value={changeAmount}
                     onChange={(e) => setChangeAmount(e.target.value)}
                   />
                 </Field>
                 <Field label={t('reasonLabel')} htmlFor="stock-reason" required>
-                  <Select
+                  <DropdownSelect
                     id="stock-reason"
                     value={reason}
-                    onChange={(e) =>
-                      setReason(e.target.value as 'restock' | 'adjustment' | 'order')
+                    onChange={(val) =>
+                      setReason(val as 'restock' | 'adjustment' | 'order')
                     }
-                  >
-                    <option value="restock">{t('reasonRestock')}</option>
-                    <option value="adjustment">{t('reasonAdjustment')}</option>
-                    <option value="order">{t('reasonOrder')}</option>
-                  </Select>
+                    options={[
+                      { value: 'restock', label: t('reasonRestock') },
+                      { value: 'adjustment', label: t('reasonAdjustment') },
+                      { value: 'order', label: t('reasonOrder') },
+                    ]}
+                  />
                 </Field>
               </Grid>
 
@@ -226,12 +236,14 @@ export function AdminStockClient({
         {/* Quick Inventory Table */}
         <Card padding="none">
           <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-2">
-            <h3>{t('inventorySnapshot')}</h3>
-            <div className="flex items-center gap-1 p-1 bg-surface-alt border border-border rounded-theme-sm">
+            <h3 className="font-heading text-lg font-medium text-foreground">
+              {t('inventorySnapshot')}
+            </h3>
+            <div className="flex items-center gap-1 p-0.5 bg-surface-alt border border-border rounded-theme-sm">
               <button
                 type="button"
                 onClick={() => setOnlyLowStock(false)}
-                className={`min-h-9 px-3 text-xs font-medium rounded-theme-sm cursor-pointer ${
+                className={`h-8 px-3 text-xs font-medium rounded-theme-sm transition-colors cursor-pointer ${
                   !onlyLowStock
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted hover:text-foreground'
@@ -242,7 +254,7 @@ export function AdminStockClient({
               <button
                 type="button"
                 onClick={() => setOnlyLowStock(true)}
-                className={`min-h-9 px-3 text-xs font-medium rounded-theme-sm cursor-pointer ${
+                className={`h-8 px-3 text-xs font-medium rounded-theme-sm transition-colors cursor-pointer ${
                   onlyLowStock
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted hover:text-foreground'
@@ -332,74 +344,132 @@ export function AdminStockClient({
 
       {/* Chronological Stock Audit Log */}
       <Stack gap="md">
-        <Card padding="none">
-          <div className="p-4 border-b border-border flex items-center justify-between gap-2">
-            <h3>{t('auditLogTitle')}</h3>
-            <span className="text-xs text-muted tabular-nums">
-              {t('entriesCount', { count: logs.length })}
-            </span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border">
+          <h3 className="font-heading text-xl font-medium text-foreground">
+            {t('auditLogTitle')}
+          </h3>
+          <div className="w-44 sm:w-48">
+            <DropdownSelect
+              value={logReasonFilter}
+              onChange={(val) => {
+                setLogReasonFilter(val);
+                setLogPage(1);
+              }}
+              options={[
+                { value: '', label: t('colReason') },
+                { value: 'restock', label: t('reasonRestock') },
+                { value: 'order', label: t('reasonOrder') },
+                { value: 'import', label: t('reasonImport') },
+                { value: 'adjustment', label: t('reasonAdjustment') },
+              ]}
+            />
           </div>
-          {paginatedLogs.length === 0 ? (
-            <div className="p-6">
-              <EmptyState title={t('emptyLogTitle')} description={t('emptyLogDesc')} />
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
-                <thead>
-                  <tr className="border-b border-border bg-surface-alt text-xs text-muted">
-                    <th className="p-4 font-medium">{t('colDate')}</th>
-                    <th className="p-4 font-medium">{t('colDesign')}</th>
-                    <th className="p-4 font-medium">{t('colReason')}</th>
-                    <th className="p-4 font-medium text-right">{t('colChange')}</th>
-                    <th className="p-4 font-medium text-right">{t('colStock')}</th>
-                    <th className="p-4 font-medium">{t('colNote')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {paginatedLogs.map((log) => (
-                    <tr
-                      key={log.id}
-                      className="border-b border-border last:border-b-0"
-                    >
-                      <td className="p-4 text-xs text-muted whitespace-nowrap tabular-nums">
-                        {new Date(log.createdAt).toLocaleString('en-IN')}
-                      </td>
-                      <td className="p-4 font-medium tabular-nums whitespace-nowrap">
-                        {log.designNumber}
-                      </td>
-                      <td className="p-4">
-                        <Badge tone={getReasonBadgeVariant(log.reason)}>
-                          {reasonLabel(log.reason)}
-                        </Badge>
-                      </td>
-                      <td
-                        className={`p-4 text-right font-semibold tabular-nums ${
-                          log.change > 0 ? 'text-success' : 'text-danger'
-                        }`}
-                      >
-                        {log.change > 0 ? `+${log.change}` : log.change}
-                      </td>
-                      <td className="p-4 text-right text-xs text-muted tabular-nums whitespace-nowrap">
-                        {log.previousQty} →{' '}
-                        <strong className="text-foreground">{log.newQty}</strong>
-                      </td>
-                      <td className="p-4 text-xs text-muted">{log.note || '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </Card>
+        </div>
 
-        {totalLogPages > 1 ? (
-          <Pagination
-            currentPage={currentLogPage}
-            totalPages={totalLogPages}
-            onPageChange={setLogPage}
-          />
-        ) : null}
+        {paginatedLogs.length === 0 ? (
+          <EmptyState title={t('emptyLogTitle')} description={t('emptyLogDesc')} />
+        ) : (
+          <>
+            {/* Mobile Audit Log List (< md) */}
+            <div className="md:hidden divide-y divide-border border-y border-border">
+              {paginatedLogs.map((log) => (
+                <div key={log.id} className="py-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex flex-col gap-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-sm tabular-nums text-foreground">
+                        {log.designNumber}
+                      </span>
+                      <Badge tone={getReasonBadgeVariant(log.reason)}>
+                        {reasonLabel(log.reason)}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted truncate">
+                      {log.note || '—'}
+                    </p>
+                    <p className="text-xs text-muted tabular-nums">
+                      {new Date(log.createdAt).toLocaleString('en-IN')}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0 tabular-nums">
+                    <p
+                      className={`text-sm font-semibold ${
+                        log.change > 0 ? 'text-success' : 'text-danger'
+                      }`}
+                    >
+                      {log.change > 0 ? `+${log.change}` : log.change}
+                    </p>
+                    <p className="text-xs text-muted">
+                      {log.previousQty} → <strong className="text-foreground">{log.newQty}</strong>
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Audit Log Table (md+) */}
+            <div className="hidden md:block border border-border rounded-theme-sm bg-surface overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead>
+                    <tr className="border-b border-border bg-surface-alt text-xs text-muted">
+                      <th className="p-3.5 font-medium">{t('colDate')}</th>
+                      <th className="p-3.5 font-medium">{t('colDesign')}</th>
+                      <th className="p-3.5 font-medium">{t('colReason')}</th>
+                      <th className="p-3.5 font-medium text-right">{t('colChange')}</th>
+                      <th className="p-3.5 font-medium text-right">{t('colStock')}</th>
+                      <th className="p-3.5 font-medium">{t('colNote')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedLogs.map((log) => (
+                      <tr
+                        key={log.id}
+                        className="border-b border-border last:border-b-0 hover:bg-surface-alt/50"
+                      >
+                        <td className="p-3.5 text-xs text-muted whitespace-nowrap tabular-nums">
+                          {new Date(log.createdAt).toLocaleString('en-IN')}
+                        </td>
+                        <td className="p-3.5 font-medium tabular-nums whitespace-nowrap">
+                          {log.designNumber}
+                        </td>
+                        <td className="p-3.5">
+                          <Badge tone={getReasonBadgeVariant(log.reason)}>
+                            {reasonLabel(log.reason)}
+                          </Badge>
+                        </td>
+                        <td
+                          className={`p-3.5 text-right font-semibold tabular-nums ${
+                            log.change > 0 ? 'text-success' : 'text-danger'
+                          }`}
+                        >
+                          {log.change > 0 ? `+${log.change}` : log.change}
+                        </td>
+                        <td className="p-3.5 text-right text-xs text-muted tabular-nums whitespace-nowrap">
+                          {log.previousQty} →{' '}
+                          <strong className="text-foreground">{log.newQty}</strong>
+                        </td>
+                        <td className="p-3.5 text-xs text-muted">{log.note || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
+        )}
+
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <span className="text-xs text-muted whitespace-nowrap tabular-nums">
+            {t('entriesCount', { count: filteredLogs.length })}
+          </span>
+          {totalLogPages > 1 ? (
+            <Pagination
+              currentPage={currentLogPage}
+              totalPages={totalLogPages}
+              onPageChange={setLogPage}
+            />
+          ) : null}
+        </div>
       </Stack>
     </Stack>
   );
