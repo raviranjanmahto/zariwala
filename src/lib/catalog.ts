@@ -145,6 +145,7 @@ export async function queryPublishedCatalog(params: CatalogQueryParams): Promise
     const docs = await Product.find(filter)
       .sort(sortSpec)
       .limit(params.limit ?? 60)
+      .maxTimeMS(5000)
       .lean();
 
     return {

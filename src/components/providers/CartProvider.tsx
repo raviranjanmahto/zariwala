@@ -22,19 +22,39 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
+    const sanitizeCart = (raw: unknown): CartItem[] => {
+      if (!Array.isArray(raw)) return [];
+      return raw.filter(
+        (item): item is CartItem =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          typeof (item as CartItem).productId === 'string' &&
+          typeof (item as CartItem).quantity === 'number' &&
+          (item as CartItem).quantity > 0
+      );
+    };
+
     try {
       const raw = window.localStorage.getItem(CART_STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as CartItem[];
-        if (Array.isArray(parsed)) {
-          setItems(parsed);
-        }
+        setItems(sanitizeCart(JSON.parse(raw)));
       }
     } catch {
       // Ignore corrupted local cart data
     } finally {
       setHydrated(true);
     }
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== CART_STORAGE_KEY) return;
+      try {
+        setItems(event.newValue ? sanitizeCart(JSON.parse(event.newValue)) : []);
+      } catch {
+        // Ignore malformed storage sync
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   useEffect(() => {

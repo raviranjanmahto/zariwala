@@ -102,6 +102,7 @@ export function QuickViewDialog({
   const activeImg = images[activeImageIdx] || images[0];
   const primaryColor = product.colors[0] || '';
   const unitLabel = tProduct(`units.${product.soldAs}`);
+  const isOutOfStock = featureToggles.stockTracking && product.stockQty <= 0;
 
   const handleAddToBag = () => {
     addItem({
@@ -150,7 +151,7 @@ export function QuickViewDialog({
           type="button"
           onClick={() => dialogRef.current?.close()}
           aria-label={tCommon('closeModal')}
-          className="absolute top-3 right-3 z-10 h-11 w-11 inline-flex items-center justify-center bg-surface border border-border text-foreground hover:border-primary hover:text-primary transition-colors cursor-pointer"
+          className="absolute top-3 right-3 z-10 h-9 w-9 rounded-full inline-flex items-center justify-center bg-surface/95 border border-border text-foreground hover:border-primary hover:text-primary transition-colors cursor-pointer"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -236,17 +237,23 @@ export function QuickViewDialog({
             </dl>
           </div>
 
-          <div className="flex flex-col gap-3 pt-4 border-t border-border">
-            <Button variant="primary" size="lg" fullWidth onClick={handleAddToBag}>
+          <div className="flex flex-col gap-2.5 pt-4 border-t border-border">
+            <Button
+              variant="primary"
+              size="md"
+              fullWidth
+              disabled={isOutOfStock}
+              onClick={handleAddToBag}
+            >
               <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-              <span>{tProduct('addToCart')}</span>
+              <span>{isOutOfStock ? tProduct('outOfStock') : tProduct('addToCart')}</span>
             </Button>
 
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="theme-btn-base min-h-11 px-4 py-2 text-sm gap-2 inline-flex items-center justify-center w-full border border-border bg-transparent text-foreground hover:bg-surface-alt transition-colors duration-150 whitespace-nowrap"
+              className="theme-btn-base h-9 px-4 text-xs uppercase tracking-wider font-medium gap-2 inline-flex items-center justify-center w-full border border-border bg-transparent text-foreground hover:bg-surface-alt transition-colors duration-150 whitespace-nowrap"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               <span>{tProduct('orderWhatsApp')}</span>

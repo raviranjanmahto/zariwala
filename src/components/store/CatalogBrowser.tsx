@@ -235,8 +235,8 @@ export function CatalogBrowser({
       </div>
 
       {/* Minimal Filter & Sort Bar */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="pb-3 border-b border-border flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
           <Button
             variant="ghost"
             size="sm"
@@ -250,12 +250,12 @@ export function CatalogBrowser({
             </span>
           </Button>
 
-          <span className="text-xs text-muted whitespace-nowrap tabular-nums">
+          <span className="text-xs text-muted truncate tabular-nums">
             {t('resultsCount', { count: products.length })}
           </span>
         </div>
 
-        <div className="w-44 sm:w-48 shrink-0">
+        <div className="w-36 sm:w-48 shrink-0">
           <DropdownSelect
             variant="ghost"
             ariaLabel={t('sortBy')}

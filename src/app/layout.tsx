@@ -155,6 +155,7 @@ export default async function RootLayout({
     <html
       lang={locale}
       data-theme={settings.activeTheme}
+      data-scroll-behavior="smooth"
       className={`${initialDarkClass} ${playfair.variable} ${cormorant.variable} ${poppins.variable} ${jakarta.variable} ${dmSans.variable} ${notoDevanagari.variable} ${notoGujarati.variable}`.trim()}
       suppressHydrationWarning
     >

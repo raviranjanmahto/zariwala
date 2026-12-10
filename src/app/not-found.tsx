@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/States';
 
 export default async function NotFound() {
   const t = await getTranslations('common');
+  const tNav = await getTranslations('nav');
 
   return (
     <Section spacing="lg" surface="background">
@@ -14,11 +15,18 @@ export default async function NotFound() {
           title={t('notFoundTitle')}
           description={t('notFoundDesc')}
           action={
-            <Link href="/catalog">
-              <Button variant="primary" size="md">
-                {t('browseTextileCatalog')}
-              </Button>
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link href="/">
+                <Button variant="outline" size="md">
+                  {tNav('home')}
+                </Button>
+              </Link>
+              <Link href="/catalog">
+                <Button variant="primary" size="md">
+                  {t('browseTextileCatalog')}
+                </Button>
+              </Link>
+            </div>
           }
         />
       </Container>

@@ -81,45 +81,50 @@ export function StoreShell({
   return (
     <div className={`min-h-dvh flex flex-col bg-background text-foreground ${hideMobileNav ? '' : 'pb-16 md:pb-0'}`}>
       {/* Thin Single-Line Announcement Bar (Marquee on Narrow Screens + Close Button) */}
-      {bannerVisible ? (
-        <div className="relative bg-primary text-primary-foreground h-8 flex items-center overflow-hidden">
-          <div className="flex-1 min-w-0 overflow-hidden">
-            <div className="announcement-track items-center">
-              <div className="px-4 flex items-center gap-4 whitespace-nowrap">
-                <p className="type-announcement whitespace-nowrap">{tAnnouncement('barText')}</p>
-                <a
-                  href={directWhatsAppUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 type-announcement underline underline-offset-4 hover:opacity-80 transition-opacity whitespace-nowrap shrink-0"
-                >
-                  <span>{tAnnouncement('cta')}</span>
-                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                </a>
-              </div>
-              <div
-                className="announcement-marquee-dup px-4 flex items-center gap-4 whitespace-nowrap"
-                aria-hidden="true"
+      <div
+        aria-hidden={!bannerVisible}
+        className={
+          bannerVisible
+            ? 'relative bg-primary text-primary-foreground h-8 flex items-center overflow-hidden'
+            : 'hidden'
+        }
+      >
+        <div className="flex-1 min-w-0 overflow-hidden">
+          <div className="announcement-track items-center">
+            <div className="px-4 flex items-center gap-4 whitespace-nowrap">
+              <p className="type-announcement whitespace-nowrap">{tAnnouncement('barText')}</p>
+              <a
+                href={directWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 type-announcement underline underline-offset-4 hover:opacity-80 transition-opacity whitespace-nowrap shrink-0"
               >
-                <p className="type-announcement whitespace-nowrap">{tAnnouncement('barText')}</p>
-                <span className="inline-flex items-center gap-1 type-announcement underline underline-offset-4 whitespace-nowrap shrink-0">
-                  <span>{tAnnouncement('cta')}</span>
-                  <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                </span>
-              </div>
+                <span>{tAnnouncement('cta')}</span>
+                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              </a>
+            </div>
+            <div
+              className="announcement-marquee-dup px-4 flex items-center gap-4 whitespace-nowrap"
+              aria-hidden="true"
+            >
+              <p className="type-announcement whitespace-nowrap">{tAnnouncement('barText')}</p>
+              <span className="inline-flex items-center gap-1 type-announcement underline underline-offset-4 whitespace-nowrap shrink-0">
+                <span>{tAnnouncement('cta')}</span>
+                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+              </span>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setBannerVisible(false)}
-            aria-label={tCommon('dismissNotification')}
-            className="h-8 w-8 shrink-0 inline-flex items-center justify-center bg-primary text-primary-foreground/85 hover:text-primary-foreground transition-colors cursor-pointer"
-          >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
         </div>
-      ) : null}
+
+        <button
+          type="button"
+          onClick={() => setBannerVisible(false)}
+          aria-label={tCommon('dismissNotification')}
+          className="h-8 w-8 shrink-0 inline-flex items-center justify-center bg-primary text-primary-foreground/85 hover:text-primary-foreground transition-colors cursor-pointer"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+      </div>
 
       <Header
         mode="store"

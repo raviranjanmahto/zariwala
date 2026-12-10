@@ -57,9 +57,10 @@ export default async function ProductDetailPage({
   params: ParamsInput;
 }) {
   const { slug } = await params;
-  const [settings, tNav, tCommon, data] = await Promise.all([
+  const [settings, tNav, tCat, tCommon, data] = await Promise.all([
     getEffectiveShopSettings(),
     getTranslations('nav'),
+    getTranslations('categories'),
     getTranslations('common'),
     getPublishedProductBySlug(slug),
   ]);
@@ -70,18 +71,33 @@ export default async function ProductDetailPage({
 
   return (
     <StoreShell settings={settings} hideFooter hideMobileNav>
-      <Section spacing="sm" surface="background" className="pt-5 md:pt-6">
+      <Section spacing="sm" surface="background" className="pt-5 md:pt-6 pb-24 md:pb-10">
         <Container>
           <div className="flex flex-col gap-5 md:gap-6">
-            <div>
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 type-eyebrow text-muted overflow-x-auto whitespace-nowrap">
               <Link
                 href="/catalog"
-                className="inline-flex items-center gap-2 text-xs uppercase tracking-wider font-medium text-muted hover:text-foreground transition-colors"
+                className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors"
               >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{tNav('catalog')}</span>
               </Link>
-            </div>
+              {data.product ? (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <Link
+                    href={`/catalog?category=${encodeURIComponent(data.product.category)}`}
+                    className="hover:text-foreground transition-colors"
+                  >
+                    {tCat.has(`${data.product.category}.name`)
+                      ? tCat(`${data.product.category}.name`)
+                      : data.product.category}
+                  </Link>
+                  <span aria-hidden="true">/</span>
+                  <span className="text-foreground tabular-nums">{data.product.designNumber}</span>
+                </>
+              ) : null}
+            </nav>
 
             {!data.dbReady || !data.product ? (
               <DatabaseSetupBanner

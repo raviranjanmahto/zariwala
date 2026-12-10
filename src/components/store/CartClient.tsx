@@ -229,8 +229,8 @@ export function CartClient({ settings }: { settings: EffectiveShopSettings }) {
         })}
       </div>
 
-      {/* Right: WhatsApp Checkout Form (No Payment) */}
-      <div className="lg:col-span-5 lg:sticky lg:top-20 border border-border rounded-theme-sm p-5 md:p-6 bg-surface">
+      {/* Right: Unboxed WhatsApp Checkout Form (No Nested Card) */}
+      <div className="lg:col-span-5 lg:sticky lg:top-20 border-t lg:border-t-0 lg:border-l border-border pt-6 lg:pt-0 lg:pl-8">
         <form onSubmit={handleSubmitOrder}>
             <Stack gap="sm">
               <h3 className="font-heading text-xl font-medium text-foreground">{t('summaryTitle')}</h3>

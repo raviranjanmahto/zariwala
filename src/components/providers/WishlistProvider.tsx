@@ -30,6 +30,19 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setHydrated(true);
     }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== WISHLIST_STORAGE_KEY) return;
+      try {
+        const parsed = event.newValue ? JSON.parse(event.newValue) : [];
+        if (Array.isArray(parsed)) {
+          setSavedIds(parsed.map(String));
+        }
+      } catch {
+        // Ignore malformed storage sync
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   useEffect(() => {
@@ -46,18 +59,18 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     [savedIds]
   );
 
-  const toggleSaved = useCallback((productId: string) => {
-    let added = false;
-    setSavedIds((prev) => {
-      if (prev.includes(productId)) {
-        added = false;
-        return prev.filter((id) => id !== productId);
-      }
-      added = true;
-      return [...prev, productId];
-    });
-    return added;
-  }, []);
+  const toggleSaved = useCallback(
+    (productId: string) => {
+      const willAdd = !savedIds.includes(productId);
+      setSavedIds((prev) =>
+        prev.includes(productId)
+          ? prev.filter((id) => id !== productId)
+          : [...prev, productId]
+      );
+      return willAdd;
+    },
+    [savedIds]
+  );
 
   return (
     <WishlistContext.Provider

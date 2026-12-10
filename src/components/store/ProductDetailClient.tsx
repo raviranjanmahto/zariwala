@@ -2,8 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ChevronLeft,
-  ChevronRight,
+  Heart,
   MessageCircle,
   Minus,
   Plus,
@@ -16,6 +15,7 @@ import { useTranslations } from 'next-intl';
 import { Stack } from '@/components/layout/primitives';
 import { useCart } from '@/components/providers/CartProvider';
 import { useToast } from '@/components/providers/ToastProvider';
+import { useWishlist } from '@/components/providers/WishlistProvider';
 import { Badge, Button, Tabs, TextileImage } from '@/components/ui';
 import type { EffectiveShopSettings } from '@/lib/settings';
 import type { SerializedProduct } from '@/lib/types';
@@ -35,7 +35,9 @@ export function ProductDetailClient({
 }) {
   const t = useTranslations('product');
   const { addItem } = useCart();
+  const { isSaved, toggleSaved } = useWishlist();
   const { showToast } = useToast();
+  const saved = isSaved(product.id);
 
   const images =
     product.images.length > 0
@@ -60,6 +62,27 @@ export function ProductDetailClient({
   const touchStartX = useRef<number | null>(null);
   const primaryCtaRef = useRef<HTMLDivElement>(null);
   const [showStickyCta, setShowStickyCta] = useState(false);
+
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setZoomOpen(false);
+        setZoomedIn(false);
+      } else if (event.key === 'ArrowRight' && images.length > 1) {
+        setActiveIndex((prev) => (prev + 1) % images.length);
+      } else if (event.key === 'ArrowLeft' && images.length > 1) {
+        setActiveIndex((prev) => (prev - 1 + images.length) % images.length);
+      }
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [zoomOpen, images.length]);
 
   useEffect(() => {
     const el = primaryCtaRef.current;
@@ -205,27 +228,6 @@ export function ProductDetailClient({
                 />
               </button>
 
-              {images.length > 1 ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={prevImage}
-                    aria-label={t('prevImage')}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface/95 text-foreground border border-border flex items-center justify-center hover:border-primary cursor-pointer"
-                  >
-                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={nextImage}
-                    aria-label={t('nextImage')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-surface/95 text-foreground border border-border flex items-center justify-center hover:border-primary cursor-pointer"
-                  >
-                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                  </button>
-                </>
-              ) : null}
-
               <div className="absolute bottom-3 right-3 px-3 py-1 bg-surface/90 border border-border rounded-theme-sm text-xs text-foreground inline-flex items-center gap-1 pointer-events-none">
                 <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t('tapToZoom')}</span>
@@ -270,7 +272,38 @@ export function ProductDetailClient({
                 <span aria-hidden="true"> · </span>
                 <span>{product.workType}</span>
               </p>
-              <h1 className="type-h2 text-foreground">{product.name}</h1>
+              <div className="flex items-start justify-between gap-3">
+                <h1 className="type-h2 text-foreground">{product.name}</h1>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const added = toggleSaved(product.id);
+                    showToast(
+                      added
+                        ? t('savedWishlistToast', { name: product.name })
+                        : t('removedWishlistToast', { name: product.name }),
+                      'info'
+                    );
+                  }}
+                  aria-pressed={saved}
+                  aria-label={
+                    saved
+                      ? t('removeWishlist', { name: product.name })
+                      : t('saveWishlist', { name: product.name })
+                  }
+                  className={`h-9 w-9 shrink-0 rounded-full border inline-flex items-center justify-center transition-colors cursor-pointer ${
+                    saved
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-surface text-foreground border-border hover:border-primary hover:text-primary'
+                  }`}
+                >
+                  <Heart
+                    className="h-4 w-4"
+                    fill={saved ? 'currentColor' : 'none'}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
 
                 {settings.featureToggles.stockTracking ? (
                   <div>
@@ -287,10 +320,15 @@ export function ProductDetailClient({
                 ) : null}
               </Stack>
 
-              {/* Pricing Breakdown (Retail + Wholesale MOQ) */}
+              {/* Pricing Breakdown (Active Tier Highlighted) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-4 border-y border-border tabular-nums">
                 {allowRetail ? (
-                  <Stack gap="none">
+                  <Stack
+                    gap="none"
+                    className={`transition-opacity ${
+                      effectiveTier === 'retail' ? 'opacity-100' : 'opacity-55'
+                    }`}
+                  >
                     <span className="text-xs text-muted">{t('retailRate')}</span>
                     <span className="text-2xl font-semibold text-foreground">
                       {formatINR(product.retailPrice)}
@@ -300,7 +338,12 @@ export function ProductDetailClient({
                 ) : null}
 
                 {allowWholesale ? (
-                  <Stack gap="none">
+                  <Stack
+                    gap="none"
+                    className={`transition-opacity ${
+                      effectiveTier === 'wholesale' ? 'opacity-100' : 'opacity-55'
+                    }`}
+                  >
                     <span className="text-xs text-accent font-medium">{t('wholesaleRate')}</span>
                     <span className="text-2xl font-semibold text-primary">
                       {formatINR(product.wholesalePrice)}
@@ -460,17 +503,25 @@ export function ProductDetailClient({
                       id: 'specs',
                       label: t('specifications'),
                       content: (
-                        <dl className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">
-                          <dt className="text-muted">{t('designNumber')}</dt>
-                          <dd className="text-foreground font-medium tabular-nums">
-                            {product.designNumber}
-                          </dd>
-                          <dt className="text-muted">{t('fabric')}</dt>
-                          <dd className="text-foreground">{product.fabric}</dd>
-                          <dt className="text-muted">{t('workType')}</dt>
-                          <dd className="text-foreground">{product.workType}</dd>
-                          <dt className="text-muted">{t('soldAs')}</dt>
-                          <dd className="text-foreground capitalize">{unitLabel}</dd>
+                        <dl className="divide-y divide-border text-sm">
+                          <div className="py-2 flex items-center justify-between gap-4">
+                            <dt className="text-muted">{t('designNumber')}</dt>
+                            <dd className="text-foreground font-medium tabular-nums">
+                              {product.designNumber}
+                            </dd>
+                          </div>
+                          <div className="py-2 flex items-center justify-between gap-4">
+                            <dt className="text-muted">{t('fabric')}</dt>
+                            <dd className="text-foreground">{product.fabric}</dd>
+                          </div>
+                          <div className="py-2 flex items-center justify-between gap-4">
+                            <dt className="text-muted">{t('workType')}</dt>
+                            <dd className="text-foreground">{product.workType}</dd>
+                          </div>
+                          <div className="py-2 flex items-center justify-between gap-4">
+                            <dt className="text-muted">{t('soldAs')}</dt>
+                            <dd className="text-foreground capitalize">{unitLabel}</dd>
+                          </div>
                         </dl>
                       ),
                     },
@@ -529,35 +580,35 @@ export function ProductDetailClient({
           aria-label={t('zoomDialogLabel')}
           className="fixed inset-0 z-50 bg-background flex flex-col"
         >
-          <div className="flex items-center justify-between p-4 border-b border-border">
-            <span className="text-sm font-medium text-foreground tabular-nums">
+          <div className="h-14 md:h-16 px-4 sm:px-6 border-b border-border bg-surface/95 backdrop-blur-sm flex items-center justify-between shrink-0">
+            <span className="type-eyebrow text-foreground tabular-nums">
               {product.designNumber} · {activeIndex + 1} / {images.length}
             </span>
             <button
               type="button"
               onClick={() => setZoomOpen(false)}
               aria-label={t('closeZoom')}
-              className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-theme-sm border border-border bg-surface text-foreground cursor-pointer"
+              className="h-9 w-9 inline-flex items-center justify-center rounded-theme-sm text-foreground hover:bg-surface-alt hover:text-primary transition-colors cursor-pointer"
             >
-              <X className="h-5 w-5" aria-hidden="true" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
           <div
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="flex-1 overflow-auto flex items-center justify-center p-4"
+            className="flex-1 overflow-auto flex items-center justify-center p-0"
           >
             <button
               type="button"
               onClick={() => setZoomedIn((z) => !z)}
-              className="cursor-zoom-in max-h-full"
+              className="cursor-zoom-in w-full max-w-2xl aspect-3/4 flex items-center justify-center overflow-hidden bg-surface-alt"
             >
               <img
                 src={images[activeIndex]?.url}
                 alt={images[activeIndex]?.alt || product.name}
                 referrerPolicy="no-referrer"
-                className={`max-h-full w-auto object-contain transition-transform duration-200 ${
+                className={`h-full w-full object-cover transition-transform duration-200 ${
                   zoomedIn ? 'scale-150 cursor-zoom-out' : 'scale-100'
                 }`}
               />
